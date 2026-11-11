@@ -81,6 +81,10 @@ class EditarConta(BaseModel):
     senha: str = Field(min_length=1, max_length=50)
     idTitular: int
 
+class EditarTitular(BaseModel):
+    id_titular: int
+    nome_titular: str = Field(min_length=1, max_length=50)
+
 @publico.get("/emailExistente")
 async def email_existente(email: str):
     try:
@@ -511,6 +515,78 @@ async def editar_conta(editar: EditarConta, nome_do_cookie: Annotated[str | None
     finally:
         mycursor.close()
         mydb.close()
+    
+@privado.put("/editarTitular")
+async def editar_titular(editar: EditarTitular, nome_do_cookie: Annotated[str | None, Cookie(alias=NOME_COOKIE)] = None,):
+    try:
+        token_hash = hashlib.sha256(nome_do_cookie.encode()).hexdigest()
+        mydb = connect.sqlConnection().Connection()
+        mydb.connect()
+        mycursor = mydb.cursor(buffered=True)
+        
+        mycursor.execute(
+            """
+                UPDATE gestaocontas.titular AS titular
+                INNER JOIN gestaocontas.utilizadores AS utilizadores 
+                    ON titular.Utilizadores_idUtilizadores = utilizadores.idUtilizadores
+                INNER JOIN gestaocontas.sessao AS sessao 
+                    ON sessao.Utilizadores_idUtilizadores = utilizadores.idUtilizadores
+                SET
+                    titular.Titular = %s
+                WHERE sessao.idSessao = %s AND titular.idTitular = %s;
+            """,
+            (editar.nome_titular, token_hash, editar.id_titular)
+        )
+        
+        mydb.commit()
+        
+    except IntegrityError:
+        mydb.rollback
+    except DataError:
+        mydb.rollback
+    except OperationalError:
+        mydb.rollback
+    except DatabaseError:
+        mydb.rollback
+    finally:
+        mycursor.close()
+        mydb.close()     
+
+@privado.delete("/deleteTitular")
+async def delete_titular(id_titular: int, nome_do_cookie: Annotated[str | None, Cookie(alias=NOME_COOKIE)] = None,):
+    try:
+        print(id_titular)
+        token_hash = hashlib.sha256(nome_do_cookie.encode()).hexdigest()
+        mydb = connect.sqlConnection().Connection()
+        mydb.connect()
+        mycursor = mydb.cursor(buffered=True)
+        
+        mycursor.execute(
+            """
+                DELETE FROM gestaocontas.titular
+                WHERE idTitular = %s
+                AND Utilizadores_idUtilizadores = (
+                    SELECT Utilizadores_idUtilizadores
+                    FROM gestaocontas.sessao
+                    WHERE idSessao = %s
+                )
+            """,
+            (id_titular, token_hash)
+        )
+        mydb.commit()
+        return {"Sucesso": "Conta removida com sucesso!!"}
+    except IntegrityError:
+        mydb.rollback
+    except DataError:
+        mydb.rollback
+    except OperationalError:
+        mydb.rollback
+    except DatabaseError:
+        mydb.rollback
+    finally:
+        mycursor.close()
+        mydb.close()
+        
 
 @privado.delete("/deleteConta")
 async def delete_conta(id_conta: int, nome_do_cookie: Annotated[str | None, Cookie(alias=NOME_COOKIE)] = None,):
@@ -582,5 +658,5 @@ async def sair_conta(response: Response, nome_do_cookie: Annotated[str | None, C
 if __name__ == "__main__":
     uvicorn.run("main:app", host="127.0.0.1", port=8081, reload=True)
     
-app.include_router(publico)   # liga os routers à app
+app.include_router(publico)
 app.include_router(privado)

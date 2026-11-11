@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
     const jsonContas = await responseContas.json()
 
-    document.getElementById("contagemContas").innerText = `${jsonUtilizadores["Titulares"].length} contas de ${jsonContas.length} titulares`
+    document.getElementById("contagemContas").innerText = `${jsonUtilizadores["Titulares"].length} Titulares de ${jsonContas.length} Contas`
     document.getElementById("contidadeTitulares").innerText = `${jsonUtilizadores["Titulares"].length}`
 
     document.getElementById("email").textContent = jsonUtilizadores["Utilizador"]["email"]
@@ -414,46 +414,162 @@ document.getElementById("sairConta").addEventListener("click", async () => {
     }
 })
 
-document.getElementById("adicionarDonos").addEventListener("click", () => {
-    const donos = document.getElementById("modalDono")
-
+document.getElementById("btnGerirTitulares").addEventListener("click", () => {
+    const donos = document.getElementById("modalTitulares")
     donos.classList.remove("hidden")
     donos.classList.add("flex")
-})
 
-document.getElementById("cancelarDono").addEventListener("click", () => {
-    const donos = document.getElementById("modalDono")
+    const listaTitulares = document.getElementById("listaDonos")
+    const li = listaTitulares.querySelectorAll("li")
 
-    donos.classList.add("hidden")
-    donos.classList.remove("flex");
-})
+    const lista = []
 
-document.getElementById("criarDono").addEventListener("click", async (event) => {
-    event.preventDefault()
-    const dono = document.getElementById("nomeDono")
-    const response = await fetch(`http://localhost:8081/criarDono`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        body: JSON.stringify({
-            nome: dono.value
-        }),
+    li.forEach(element => {
+        const titular = element.querySelector("button")
+        lista.push(
+            {
+                "id": titular.id,
+                "nome": titular.innerText.split("\n")[0]
+            }
+        )
     })
 
-    if (!response.ok) {
-        window.location.href = '/index.html'
-    }
+    lista.shift()
+    console.log(lista)
 
-    const json = await response.json()
+    const listaPop = document.getElementById("listaTitulares")
 
-    if ("Sucesso" in json) {
-        const donos = document.getElementById("modalDono")
-        donos.classList.add("hidden")
+    lista.forEach(element => {
+        listaPop.innerHTML += `
+            <li class="flex items-center gap-3 py-3">
+                <span class="h-3 w-3 shrink-0 rounded-full bg-blue-500"></span>
+
+                <div class="min-w-0 flex-1">
+                    <p id="nomeTitular" class="truncate text-sm font-medium text-slate-200">${element.nome}</p>
+                </div>
+
+                <button id="editar" data-id="${element.id}" type="button" aria-label="Editar titular"
+                        class="rounded-lg p-2 text-slate-400 transition hover:bg-slate-800 hover:text-blue-500">
+                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                </button>
+
+                <button id="apagar" data-id="${element.id}" type="button" aria-label="Apagar titular"
+                        class="rounded-lg p-2 text-slate-400 transition hover:bg-red-500/10 hover:text-red-400">
+                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m5 5v6m4-6v6" />
+                </svg>
+                </button>
+            </li>`
+    })
+})
+
+document.addEventListener("click", async (event) => {
+    if (event.target.closest("#editar")) {
+        const botao = event.target.closest("#editar");
+        const elemento = botao.closest("li");
+        const titular = elemento.querySelector("#nomeTitular");
+        const input = document.getElementById("campoNomeTitular");
+        input.value = titular.textContent.trim();
+
+        const btnGuardar = document.getElementById("btnGuardarTitular")
+        btnGuardar.textContent = "Guardar"
+        btnGuardar.dataset.id = botao.dataset.id
+
+        const btnCancelar = document.getElementById("btnCancelarTitular")
+        btnCancelar.classList.remove("hidden")
+        btnCancelar.classList.add("show")
+
+    } else if (event.target.closest("#btnCancelarTitular")) {
+        const btnGuardar = document.getElementById("btnGuardarTitular")
+        btnGuardar.textContent = "Adicionar"
+        const btnCancelar = document.getElementById("btnCancelarTitular")
+        btnCancelar.classList.add("hidden")
+        btnCancelar.classList.remove("show")
+        const input = document.getElementById("campoNomeTitular")
+        input.value = ""
+    } else if (event.target.closest("#apagar")) {
+        const botao = event.target.closest("#apagar")
+        const response = await fetch(`http://localhost:8081/deleteTitular?id_titular=${botao.dataset.id}`, {
+            method: "DELETE",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+        })
+        window.location.reload();
+
+        if (response.ok) {
+            mostrarSucesso("Titular removido com sucesso!")
+        }
     }
-    window.location.reload();
+})
+
+document.getElementById("btnFecharTitulares").addEventListener("click", () => {
+    const donos = document.getElementById("modalTitulares")
+
+    donos.classList.add("hidden")
+    donos.classList.remove("flex")
+
+    const listaTitulares = document.getElementById("listaTitulares")
+    listaTitulares.replaceChildren()
+
+    const spanError = document.getElementById("erroTitular")
+    spanError.classList.remove("!border-red-500")
+    spanError.classList.add("hidden")
+})
+
+document.getElementById("btnGuardarTitular").addEventListener("click", async (event) => {
+    event.preventDefault()
+    const botao = document.getElementById("btnGuardarTitular")
+
+    const input = document.getElementById("campoNomeTitular").value
+
+    if (input === "") {
+        const spanError = document.getElementById("erroTitular")
+        spanError.textContent = "Campo titular obrigatório"
+        spanError.classList.add("!border-red-500")
+        spanError.classList.remove("hidden")
+        return
+    }
+    if (botao.textContent.trim() === "Adicionar") {
+        const dono = document.getElementById("campoNomeTitular")
+        const response = await fetch(`http://localhost:8081/criarDono`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            body: JSON.stringify({
+                nome: dono.value
+            }),
+        })
+
+        if (!response.ok) {
+            window.location.href = '/index.html'
+        }
+
+        window.location.reload();
+    } else if (botao.textContent.trim() === "Guardar") {
+        await fetch(`http://localhost:8081/editarTitular`, {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            body: JSON.stringify({
+                id_titular: botao.dataset.id,
+                nome_titular: input
+            }),
+        })
+        window.location.reload();
+    }
 })
 
 document.getElementById("listaContas").addEventListener("click", async (event) => {
@@ -597,4 +713,25 @@ function template_informacao(clone, entidade, email, idTitular, titular, senhaEs
     clone.querySelector('[data-campo="titular"]').textContent = titular
     clone.querySelector('[data-campo="titular"]').id = idTitular
     clone.querySelector('[data-campo="senha"]').textContent = senhaEscondida
+}
+
+let temporizadorMensagem;
+
+function mostrarSucesso(mensagem, segundos = 3) {
+    const alerta = document.getElementById("mensagemSucesso");
+    const texto = document.getElementById("textoSucesso");
+
+    // Atualizar mensagem
+    texto.textContent = mensagem;
+
+    // Mostrar mensagem
+    alerta.classList.remove("hidden");
+
+    // Cancelar temporizador anterior, se existir
+    clearTimeout(temporizadorMensagem);
+
+    // Esconder após X segundos
+    temporizadorMensagem = setTimeout(() => {
+        alerta.classList.add("hidden");
+    }, segundos * 1000);
 }
