@@ -4,6 +4,9 @@ Uma aplicação web desenvolvida para centralizar e organizar contas pessoais nu
 
 O projeto permite aos utilizadores gerir diferentes titulares e as respetivas contas, mantendo as informações organizadas num único local. Cada utilizador tem acesso às suas próprias informações através de um sistema de autenticação.
 
+> [!WARNING]
+> Este é um **projeto de aprendizagem**. As palavras-passe das contas guardadas ficam **em texto simples** na base de dados. Não o uses com credenciais reais.
+
 ## Tecnologias utilizadas
 
 | Tecnologia | Utilização |
@@ -28,7 +31,7 @@ O projeto permite aos utilizadores gerir diferentes titulares e as respetivas co
 - Autenticação através de email e palavra-passe.
 - Verificação de credenciais.
 - Gestão de sessões através de cookies.
-- Expiração automática das sessões.
+- Cookie de sessão com validade de 30 minutos.
 - Proteção das palavras-passe de acesso através de Argon2.
 
 ### Gestão de titulares
@@ -43,7 +46,8 @@ O projeto permite aos utilizadores gerir diferentes titulares e as respetivas co
 - Consulta das contas registadas.
 - Filtragem de contas por titular.
 - Edição das informações das contas.
-- Consulta das palavras-passe guardadas.
+- Consulta das palavras-passe guardadas (escondidas por omissão).
+- Pesquisa de contas por entidade.
 - Eliminação de contas.
 
 ### Base de dados
@@ -51,30 +55,27 @@ O projeto permite aos utilizadores gerir diferentes titulares e as respetivas co
 - Gestão de relações entre as diferentes entidades.
 - Utilização de MySQL para persistência dos dados.
 
-## Estrutura do projeto
+## Estrutura
 
 ```text
 GestaoSenhas/
-│
 ├── DB/
-│   └── dbContas.sql
-│
+│   ├── dbContas.sql          # Script de criação da base de dados
+│   └── dbGestaoContas.mwb    # Modelo do MySQL Workbench
 ├── backend/
-│   ├── Dockerfile
-│   ├── main.py
-│   ├── connect.py
-│   └── requirements.txt
-│
+│   ├── main.py               # API, autenticação e sessões
+│   ├── connect.py            # Ligação ao MySQL
+│   ├── infdotenv.py          # Leitura das variáveis de ambiente
+│   ├── requirements.txt
+│   └── Dockerfile
 ├── frontend/
-│   ├── Dockerfile
-│   ├── package.json
-│   └── ...
-│
-├── compose.yaml
-└── .env
+│   ├── paginasHTML/          # Páginas, scripts e estilos
+│   ├── vite.config.js
+│   └── Dockerfile
+└── compose.yaml
 ```
 
-## Organização do código
+### Organização do código
 
 | Ficheiro | Responsabilidade |
 |---|---|
@@ -97,60 +98,100 @@ A aplicação utiliza uma base de dados relacional MySQL, organizada em quatro t
 | `Contas` | Armazena as contas associadas aos respetivos titulares. |
 | `Sessao` | Gere as sessões de autenticação dos utilizadores. |
 
-## Instalação e execução
+## Como executar com Docker
 
-### Pré-requisitos
+Precisas do [Docker](https://docs.docker.com/get-docker/) com Docker Compose.
 
-- [Docker](https://www.docker.com/)
-- [Docker Compose](https://docs.docker.com/compose/)
-
-### 1. Clonar o repositório
+**1. Clonar o repositório**
 
 ```bash
 git clone https://github.com/Raph40/GestaoSenhas.git
-```
-
-Entrar na pasta do projeto:
-
-```bash
 cd GestaoSenhas
 ```
 
-### 2. Configurar as variáveis de ambiente
+**2. Criar os ficheiros `.env`**
 
-Criar e configurar os ficheiros `.env` necessários, de acordo com as configurações do backend e do Docker Compose.
+`.env` (na raiz), usado pelo Docker Compose:
 
-Não utilizar credenciais reais no repositório.
+```env
+password=escolhe_uma_password
+```
 
-### 3. Executar a aplicação
+`backend/.env`, usado pela API:
 
-A partir da pasta principal do projeto:
+```env
+user=root
+password=escolhe_uma_password
+database=gestaoContas
+```
+
+A `password` tem de ser igual nos dois ficheiros.
+
+**3. Arrancar**
 
 ```bash
 docker compose up --build
 ```
 
-Este comando constrói as imagens e inicia os seguintes serviços:
-
-- **Frontend:** Interface web.
-- **Backend:** API desenvolvida com FastAPI.
-- **MySQL:** Base de dados relacional.
-
-### 4. Aceder à aplicação
-
-Após iniciar os serviços, a aplicação fica disponível nos seguintes endereços:
-
 | Serviço | Endereço |
 |---|---|
-| Frontend | http://localhost:3000 |
-| Backend | http://localhost:8081 |
+| Aplicação | http://localhost:3000 |
+| API | http://localhost:8081 |
 | Documentação da API | http://localhost:8081/docs |
 
-### 5. Parar a aplicação
+**4. Parar**
 
 ```bash
 docker compose down
 ```
+
+Para apagar também os dados da base de dados, usa `docker compose down -v`.
+
+## Como executar sem Docker
+
+Precisas de Python 3.13, Node.js 22 e MySQL 8. No MySQL, ativa `lower_case_table_names=1` (tem de ser definido quando o servidor é inicializado).
+
+```bash
+# Base de dados
+mysql -u root -p < DB/dbContas.sql
+
+# Backend (com o backend/.env criado)
+cd backend
+pip install -r requirements.txt
+python main.py
+
+# Frontend (noutro terminal, a partir da raiz)
+cd frontend
+npm install
+npm run dev
+```
+
+## API
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `GET` | `/emailExistente` | Verifica se um email já está registado |
+| `POST` | `/registar` | Cria um utilizador |
+| `POST` | `/login` | Inicia sessão |
+| `DELETE` | `/sairConta` | Termina a sessão |
+| `GET` | `/paginaContas` | Dados do utilizador e dos titulares |
+| `GET` | `/contas` | Lista todas as contas |
+| `GET` | `/contasTitular` | Lista as contas de um titular |
+| `GET` | `/senhaConta` | Obtém a palavra-passe de uma conta |
+| `POST` | `/criarDono` | Cria um titular |
+| `PUT` | `/editarTitular` | Edita um titular |
+| `DELETE` | `/deleteTitular` | Elimina um titular |
+| `POST` | `/adicionarConta` | Cria uma conta |
+| `PUT` | `/editarConta` | Edita uma conta |
+| `DELETE` | `/deleteConta` | Elimina uma conta |
+
+## Limitações conhecidas
+
+- As palavras-passe das contas não são cifradas.
+- A API não valida no servidor se a sessão expirou.
+- A API não confirma se o titular indicado numa conta pertence ao utilizador.
+- Não é possível eliminar um titular que ainda tenha contas.
+- O botão de copiar a palavra-passe ainda não funciona.
 
 ## Licença
 
