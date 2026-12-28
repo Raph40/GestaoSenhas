@@ -115,6 +115,7 @@ cd GestaoSenhas
 
 ```env
 password=escolhe_uma_password
+database=gestaoContas
 ```
 
 `backend/.env`, usado pela API:
@@ -125,7 +126,7 @@ password=escolhe_uma_password
 database=gestaoContas
 ```
 
-A `password` tem de ser igual nos dois ficheiros.
+A `password` e a `database` têm de ser iguais nos dois ficheiros. O nome `gestaoContas` não deve ser alterado, porque também está escrito no script SQL e no código.
 
 **3. Arrancar**
 
@@ -192,6 +193,14 @@ npm run dev
 - A API não confirma se o titular indicado numa conta pertence ao utilizador.
 - Não é possível eliminar um titular que ainda tenha contas.
 - O botão de copiar a palavra-passe ainda não funciona.
+
+## Próximos passos
+
+- [ ] Cifrar as palavras-passe das contas
+- [ ] Validar a sessão e a sua expiração em todas as rotas privadas
+- [ ] Validar o dono do titular ao criar e editar contas
+- [ ] Implementar o botão de copiar
+- [ ] Acrescentar testes
 
 ## Licença
 
