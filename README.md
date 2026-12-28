@@ -121,12 +121,15 @@ database=gestaoContas
 `backend/.env`, usado pela API:
 
 ```env
+host=127.0.0.1
 user=root
 password=escolhe_uma_password
 database=gestaoContas
 ```
 
 A `password` e a `database` têm de ser iguais nos dois ficheiros. O nome `gestaoContas` não deve ser alterado, porque também está escrito no script SQL e no código.
+
+O `host=127.0.0.1` é usado sem Docker. Com Docker, o `compose.yaml` substitui-o por `db`, o nome do serviço MySQL.
 
 **3. Arrancar**
 
