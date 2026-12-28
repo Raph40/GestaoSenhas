@@ -4,7 +4,7 @@ services:
     build: ./backend
     env_file: ./backend/.env
     environment:
-      DB_HOST: db
+      host: db
     ports:
       - 8081:8081
     depends_on:
