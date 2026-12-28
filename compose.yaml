@@ -25,7 +25,7 @@ services:
     image: mysql:8
     command: --lower_case_table_names=1
     environment:
-      MYSQL_DATABASE: gestaoContas
+      MYSQL_DATABASE: ${database}
       MYSQL_ROOT_PASSWORD: ${password}
     volumes:
       - db-data:/var/lib/mysql
